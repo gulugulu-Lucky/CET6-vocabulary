@@ -54,6 +54,12 @@ const libraries = [
     key: 'reading_vocab_28_v1',
     expectedTotal: 28,
     wrapper: true
+  },
+  {
+    id: 'reading_intervention', name: '阅读精读',
+    path: '/source-pages/reading-intervention.html',
+    key: 'cet6_reading_intervention_17_v1',
+    expectedTotal: 59
   }
 ];
 const highCompatibilityWrapper = {
@@ -196,7 +202,8 @@ await run('首页入口、真实入口、数据总数与发音按钮', async () 
     const page = await context.newPage();
     await page.goto(`${BASE}/index.html`);
     assert.equal(await page.locator('a[href="study-data.html"]').count(), 1);
-    assert.equal(await page.locator('.shelf a').count(), 5, '首页应保留四词库并新增学习数据入口');
+    const links = await page.locator('.shelf a').evaluateAll(nodes => nodes.map(a => decodeURI(new URL(a.href).pathname)));
+    assert.deepEqual([...links].sort(), [...libraries.map(l => l.path), '/source-pages/favorites.html', '/study-data.html'].sort());
 
     for (const library of libraries) {
       const surface = await openLibrary(page, library);
@@ -209,8 +216,8 @@ await run('首页入口、真实入口、数据总数与发音按钮', async () 
       if (library.expectedUnits) assert.deepEqual(counts.units, library.expectedUnits, `${library.name} 单元词数`);
       assert(await surface.evaluate(() => Boolean(window.StudyProgress)), `${library.name} 未载入共享进度模块`);
       await surface.locator('#card').click();
-      const soundButton = surface.locator('.inline-sound-btn, #inlineSoundBtn').first();
-      await soundButton.click();
+      assert.equal(await surface.locator('#ipa').isVisible(), true, '点击卡片应显示音标');
+      assert.equal(await surface.locator('#meaning').isVisible(), false, '发音不能揭示中文');
       if (library.wrapper) {
         assert.equal(await page.locator('#notice').isVisible(), false, `${library.name} wrapper 报错提示不应显示`);
         const hintToggle = surface.locator('#hintToggle');
@@ -263,10 +270,11 @@ await run('旧 localStorage 原值备份且仪表盘不伪造历史日期', asyn
         { reviewed: 2, known: 1, unknown: 1 },
         { reviewed: 2, known: 1, unknown: 1 },
         { reviewed: 2, known: 1, unknown: 1 },
-        { reviewed: 2, known: 1, unknown: 1 }
+        { reviewed: 2, known: 1, unknown: 1 },
+        { reviewed: 0, known: 0, unknown: 0 }
       ]
     );
-    assert.deepEqual(dashboard.overall, { total: 1945, known: 4, unknown: 4, reviewed: 8 });
+    assert.deepEqual(dashboard.overall, { total: 2004, known: 4, unknown: 4, reviewed: 8 });
     assert.equal(dashboard.today, 0);
     assert.equal(dashboard.streak, 0);
     assert.equal(dashboard.garden.wateringDays, 0);
@@ -530,7 +538,7 @@ await run('学习事件去重、跨日趋势、连续天数与每日浇水阈值
     const surface = await openLibrary(page, libraries[0]);
     await surface.locator('#card').click();
     assert.equal(await surface.evaluate(() => Object.keys(StudyProgress.readActivity().days).length), 0, '只查看释义不能计入学习事件');
-    await surface.locator('#yesBtn').click();
+    await mark(surface, 'known');
     await page.reload({ waitUntil: 'load' });
     assert.equal(await page.evaluate(() => Object.keys(StudyProgress.readActivity().days).length), 1, '刷新不能重复增加学习事件');
     await page.goto(`${BASE}/study-data.html`);
@@ -589,7 +597,7 @@ await run('学习事件去重、跨日趋势、连续天数与每日浇水阈值
   }
 });
 
-await run('四个词库手机一屏布局与真实 wrapper 回归', async () => {
+await run('五个词库手机一屏布局与真实 wrapper 回归', async () => {
   const { context, errors } = await newContext({ width: 390, height: 844 });
   try {
     await prepareStorage(context, {

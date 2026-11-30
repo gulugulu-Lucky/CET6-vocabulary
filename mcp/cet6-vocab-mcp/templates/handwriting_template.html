@@ -318,6 +318,11 @@ button:disabled { opacity:.45; cursor:not-allowed; }
 
 <script src="../shared/study-progress.js?v=20261016-prev-word-only-v5"></script>
 <script>
+function revealPronunciation() {
+  if (!order.length) return;
+  $('ipa').classList.add('show');
+  speakWord();
+}
 const DATA = __DATA_JSON__;
 let order = [];
 let idx = 0;
@@ -513,11 +518,7 @@ render();
 </script>
 <script>
 
-function revealPronunciation() {
-  if (!order.length) return;
-  $('ipa').classList.add('show');
-  speakWord();
-}
+
 const HINTS = Object.freeze({
   compound: {
     senses: [

@@ -122,12 +122,13 @@ test('normal reset remains immediate; inline hints are unchanged', () => {
   }
 });
 
-test('all four real study pages and three legacy wrappers load the fresh module', () => {
+test('all five real study pages and three legacy wrappers load the fresh module', () => {
   const sources = [
     'source-pages/cet6-flash-original.html',
     'source-pages/cet6-middle-frequency.html',
     'source-pages/handwriting-original.html',
-    'source-pages/reading-original.html'
+    'source-pages/reading-original.html',
+    'source-pages/reading-intervention.html'
   ];
   for (const source of sources) {
     const html = fs.readFileSync(path.join(root, source), 'utf8');
@@ -142,9 +143,18 @@ test('all four real study pages and three legacy wrappers load the fresh module'
   ];
   for (const wrapper of wrappers) {
     const html = fs.readFileSync(path.join(root, wrapper), 'utf8');
-    assert.ok(html.includes('?v=' + cache), wrapper);
+    const target = sources[[0, 2, 3][wrappers.indexOf(wrapper)]];
+    const frame = html.match(/<iframe\b[^>]*\bsrc="([^"]+)"/i);
+    assert.ok(frame, wrapper + ' must contain an iframe');
+    assert.equal(frame[1].split('?')[0], target, wrapper);
+    assert.ok(/\?v=[^&]+/.test(frame[1]), wrapper + ' must use a versioned URL');
     assert.ok(!html.includes('eval('), wrapper);
   }
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.equal((index.match(new RegExp('\\?v=' + cache, 'g')) || []).length, 4);
+  for (const target of [sources[0], sources[1], ...wrappers.slice(1), sources[4]]) {
+    const links = Array.from(index.matchAll(/href="([^"]+)"/g), m => m[1]);
+    const matches = links.filter(link => link.split('?')[0] === target);
+    assert.equal(matches.length, 1, target + ' must be linked from home');
+    assert.ok(/\?v=[^&]+/.test(matches[0]), target + ' must use a versioned URL');
+  }
 });

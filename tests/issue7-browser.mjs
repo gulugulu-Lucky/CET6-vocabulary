@@ -59,7 +59,7 @@ const libraries = [
     id: 'reading_intervention', name: '阅读精读',
     path: '/source-pages/reading-intervention.html',
     key: 'cet6_reading_intervention_17_v1',
-    expectedTotal: 76
+    expectedTotal: 86
   }
 ];
 const highCompatibilityWrapper = {
@@ -274,7 +274,7 @@ await run('旧 localStorage 原值备份且仪表盘不伪造历史日期', asyn
         { reviewed: 0, known: 0, unknown: 0 }
       ]
     );
-    assert.deepEqual(dashboard.overall, { total: 2021, known: 4, unknown: 4, reviewed: 8 });
+    assert.deepEqual(dashboard.overall, { total: 2031, known: 4, unknown: 4, reviewed: 8 });
     assert.equal(dashboard.today, 0);
     assert.equal(dashboard.streak, 0);
     assert.equal(dashboard.garden.wateringDays, 0);
